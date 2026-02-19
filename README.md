@@ -215,13 +215,13 @@ Each run is self-contained and auditable.
 
 ## Intended Use Cases
 
-This harness is designed for:
+Designed for:
 
-* Comparing checkpoint variants during rapid iteration
-* Tracking safety regressions across releases
-* Evaluating prompt or post-training changes
-* Validating tool-use reliability in agent systems
-* Running reproducible experiments in academic research
+* Checkpoint comparison during rapid iteration
+* Safety boundary testing and alignment regression tracking
+* Tool-use reliability validation in agentic systems
+* Reproducible academic experimentation
+* Well-suited for research teams that require disciplined measurement without heavy orchestration.
 
 It is particularly well-suited for small research teams that need rigor without heavy infrastructure.
 
