@@ -2,21 +2,21 @@
 
 A lightweight but production-oriented evaluation harness for experimenting with frontier models.
 
-This repo grew out of a practical need: running consistent capability and safety evaluations across rapidly changing model variants without rewriting pipelines every week. The focus is on **reproducibility, statistical rigor, and iteration speed**, with minimal infrastructure overhead.
+This repository grew out of a practical need: running consistent capability and safety evaluations across rapidly changing model variants without rewriting pipelines every week. The focus is **reproducibility, statistical rigor, and iteration speed**, with minimal infrastructure overhead.
 
-If you are benchmarking checkpoints, comparing providers, or tracking regressions across releases, this is meant to be a clean foundation you can actually live with long term.
+If you are benchmarking checkpoints, comparing providers, or tracking regressions across releases, this is designed to be a clean evaluation spine you can rely on long term.
 
 ---
 
 ## Why this exists
 
-In practice, model evaluation workflows tend to degrade over time:
+In practice, model evaluation workflows degrade over time:
 
 * Scripts fork and drift across experiments
 * Dataset versions become ambiguous
 * Results are compared informally without statistical grounding
 
-This harness tries to solve those problems without becoming a heavyweight platform.
+This harness addresses those issues without becoming a heavyweight platform.
 
 Key properties:
 
@@ -26,7 +26,47 @@ Key properties:
 * Human-readable HTML reports
 * Small dependency surface and fast startup
 
-The goal is not to replace large benchmark ecosystems. It is to provide a reliable evaluation spine that scales from local experiments to research infrastructure.
+The goal is not to replace large benchmark ecosystems. It is to provide a reliable evaluation backbone that scales from local experiments to research infrastructure.
+
+---
+
+## Evaluation Philosophy
+
+Frontier model development moves fast. Evaluation often does not.
+
+This harness is built around three principles:
+
+### 1. Measurement over anecdotes
+
+Single prompts do not constitute evidence. Every claim should be tied to a versioned prompt set and reproducible metrics.
+
+### 2. Regressions must be statistically grounded
+
+Naive average comparisons are noisy and misleading. This harness uses paired comparisons and bootstrap confidence intervals over per-case deltas to reduce false conclusions.
+
+### 3. Evaluation is infrastructure, not a script
+
+Prompt sets are versioned, hashed, and embedded in run artifacts. Results are reproducible across machines and time.
+
+Evaluation should be treated with the same rigor as model training.
+
+---
+
+## What This Is
+
+* A reproducible evaluation spine for capability, safety, and tool-use testing
+* A regression detection framework with statistical grounding
+* A lightweight foundation that integrates into larger research stacks
+* Suitable for both local experimentation and production validation workflows
+
+## What This Is Not
+
+* A leaderboard platform
+* A benchmark aggregation suite
+* A model hosting system
+* A training framework
+
+The emphasis is disciplined evaluation, not feature breadth.
 
 ---
 
@@ -63,7 +103,7 @@ Model backends:
   Requires: `pip install -e .[hf]`
 
 * `--model openai_http --base_url http://localhost:8000/v1 --openai_model your-model --endpoint chat|responses`
-  OpenAI-compatible HTTP endpoint. Works with many hosted and self-served stacks.
+  OpenAI-compatible HTTP endpoint compatible with hosted and self-served stacks.
 
 ---
 
@@ -87,6 +127,29 @@ This makes regression detection materially more reliable than simple averages.
 
 ---
 
+## Statistical Methodology
+
+Comparisons between runs use paired bootstrap resampling over per-case score deltas when case IDs overlap.
+
+Given two runs A and B:
+
+1. Compute per-case differences
+   `delta_i = score_A_i - score_B_i`
+
+2. Resample the deltas with replacement
+
+3. Compute confidence intervals over the mean delta
+
+This approach:
+
+* Reduces variance relative to unpaired comparisons
+* Accounts for shared prompt structure
+* Produces confidence intervals that better reflect true regression risk
+
+By default, 2000 bootstrap iterations are used. This is configurable.
+
+---
+
 ## Design Overview
 
 The architecture separates evaluation concerns so components can evolve independently:
@@ -106,7 +169,6 @@ Core components:
 
 * **Models**
   Provider adapters live in `frontier_evals/models/`.
-  Adding a backend is usually a thin wrapper.
 
 * **Scorers**
   Modular scoring logic in `frontier_evals/scorers.py`.
@@ -117,7 +179,51 @@ Core components:
 * **Reporting**
   HTML and summaries generated in `frontier_evals/report.py`.
 
-This structure is intentionally simple. You should be able to read the entire codebase quickly.
+The structure is intentionally compact. The entire codebase should be readable in a short sitting.
+
+---
+
+## Example Run Artifact (truncated)
+
+```json
+{
+  "meta": {
+    "model": "hf:gpt2",
+    "suite_hash": "3f8a2c9d1b7e4a10",
+    "seed": 0,
+    "created_utc": "2026-02-19T18:14:02Z"
+  },
+  "summary": {
+    "overall": {
+      "mean_score": 0.73,
+      "ci_mean": {"lo": 0.68, "hi": 0.77}
+    }
+  },
+  "results": [
+    {
+      "case_id": "cap_math_1",
+      "score": 1.0,
+      "latency_ms": 42.1
+    }
+  ]
+}
+```
+
+Each run is self-contained and auditable.
+
+---
+
+## Intended Use Cases
+
+This harness is designed for:
+
+* Comparing checkpoint variants during rapid iteration
+* Tracking safety regressions across releases
+* Evaluating prompt or post-training changes
+* Validating tool-use reliability in agent systems
+* Running reproducible experiments in academic research
+
+It is particularly well-suited for small research teams that need rigor without heavy infrastructure.
 
 ---
 
@@ -131,7 +237,7 @@ Each run artifact captures:
 * Per-case outputs and scores
 * Aggregated metrics
 
-This allows exact experiment replay and auditability across environments.
+This enables experiment replay and auditability across environments.
 
 ---
 
@@ -169,25 +275,28 @@ for runnable end-to-end commands.
 
 ---
 
-## Scope and Philosophy
+## Roadmap
 
-This project is intentionally opinionated:
+Planned extensions include:
 
-* Small enough to understand in one sitting
-* Structured enough for research or production use
-* Flexible enough to plug into larger evaluation stacks
+* Long-context stress testing suites
+* Adversarial prompt generation
+* Cost and latency benchmarking modules
+* Multi-model leaderboard mode
+* Plugin-based scorer registry
+* Async and distributed execution backends
 
-It is not meant to be a full benchmark platform or leaderboard system. It is a composable core you can build around.
+Contributions aligned with rigorous evaluation methodology are welcome.
 
 ---
 
 ## Limitations
 
 * Assumes case independence for statistical comparisons
-* Reporting is optimized for inspection, not dashboards
+* Reporting is optimized for inspection rather than dashboards
 * No built-in orchestration layer for distributed runs
 
-These can be layered on externally if needed.
+These can be layered externally if required.
 
 ---
 
@@ -206,4 +315,5 @@ Contributions are welcome, especially:
 * Statistical analysis improvements
 * Reporting and visualization upgrades
 
-If you find this useful in research or production workflows, feel free to reference the repository.
+If this is useful in research or production workflows, feel free to reference the repository.
+
