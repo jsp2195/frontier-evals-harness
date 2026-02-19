@@ -1,28 +1,32 @@
 # frontier-evals-harness
 
-A **production-grade, lightweight evaluation harness** for systematic experimentation with frontier AI models. Designed for rapid iteration, reproducibility, and statistically defensible comparisons, this toolkit provides a clean separation between **models, evaluation suites, scoring logic, and reporting** while remaining easy to extend.
+A lightweight but production-oriented evaluation harness for experimenting with frontier models.
 
-Whether you are benchmarking local checkpoints, comparing API providers, or tracking regressions across releases, `frontier-evals` gives you a principled foundation for model evaluation workflows without unnecessary overhead.
+This repo grew out of a practical need: running consistent capability and safety evaluations across rapidly changing model variants without rewriting pipelines every week. The focus is on **reproducibility, statistical rigor, and iteration speed**, with minimal infrastructure overhead.
+
+If you are benchmarking checkpoints, comparing providers, or tracking regressions across releases, this is meant to be a clean foundation you can actually live with long term.
 
 ---
 
 ## Why this exists
 
-Modern model evaluation suffers from three recurring problems:
+In practice, model evaluation workflows tend to degrade over time:
 
-* **Fragile pipelines**: ad-hoc scripts that break when models or prompts change
-* **Non-reproducible results**: missing dataset versioning or run metadata
-* **Weak comparisons**: noisy deltas without statistical confidence
+* Scripts fork and drift across experiments
+* Dataset versions become ambiguous
+* Results are compared informally without statistical grounding
 
-This harness addresses those gaps with:
+This harness tries to solve those problems without becoming a heavyweight platform.
 
-* Deterministic run metadata and suite hashing
-* Modular scoring and provider abstraction
-* Paired statistical comparison with confidence intervals
-* Clean HTML reporting for human inspection
-* Minimal dependencies and fast startup
+Key properties:
 
-The result is a system that scales from local experiments to production evaluation infrastructure.
+* Deterministic run metadata with suite hashing
+* Modular provider and scoring abstractions
+* Paired statistical comparisons with confidence intervals
+* Human-readable HTML reports
+* Small dependency surface and fast startup
+
+The goal is not to replace large benchmark ecosystems. It is to provide a reliable evaluation spine that scales from local experiments to research infrastructure.
 
 ---
 
@@ -52,14 +56,14 @@ frontier-evals run \
 Model backends:
 
 * `--model dummy`
-  Deterministic local reference model for pipeline testing.
+  Deterministic local reference model for pipeline validation.
 
 * `--model hf --hf_model gpt2`
   Local HuggingFace model.
   Requires: `pip install -e .[hf]`
 
 * `--model openai_http --base_url http://localhost:8000/v1 --openai_model your-model --endpoint chat|responses`
-  OpenAI-compatible HTTP endpoint (works with many providers and self-hosted stacks).
+  OpenAI-compatible HTTP endpoint. Works with many hosted and self-served stacks.
 
 ---
 
@@ -72,80 +76,84 @@ frontier-evals compare \
   --html out/compare.html
 ```
 
-Comparison reports include:
+The comparison pipeline reports:
 
-* Category-level score deltas
-* Overall performance change
-* Paired bootstrap confidence intervals over per-case differences
+* Category-level deltas
+* Overall score differences
+* Paired bootstrap confidence intervals over per-case changes
 * Overlap-aware statistics when case IDs match
 
-This enables statistically meaningful regression tracking rather than anecdotal comparisons.
+This makes regression detection materially more reliable than simple averages.
 
 ---
 
 ## Design Overview
 
-The architecture emphasizes **separation of concerns** and **extensibility**:
+The architecture separates evaluation concerns so components can evolve independently:
+
+```
+Suites → Model Provider → Scorer → Run Artifact → Report
+```
+
+Core components:
 
 * **Suites**
-  JSONL datasets located in `frontier_evals/suites/` with one case per line.
+  JSONL datasets under `frontier_evals/suites/`, one case per line.
 
 * **Suite Versioning**
-  Each suite has a `*.manifest.json`.
-  Runs include a `suite_hash` to guarantee dataset integrity and reproducibility.
+  Each suite has a manifest (`*.manifest.json`).
+  Runs embed a `suite_hash` to guarantee dataset integrity.
 
 * **Models**
   Provider adapters live in `frontier_evals/models/`.
-  Adding a new backend typically requires only a small wrapper.
+  Adding a backend is usually a thin wrapper.
 
 * **Scorers**
   Modular scoring logic in `frontier_evals/scorers.py`.
-  Supports deterministic and heuristic scoring strategies.
 
 * **Schema**
-  Stable output dataclasses defined in `frontier_evals/schema.py`.
-  Ensures forward-compatible run artifacts.
+  Stable dataclasses in `frontier_evals/schema.py` define run artifacts.
 
 * **Reporting**
-  HTML and summary generation isolated in `frontier_evals/report.py`.
+  HTML and summaries generated in `frontier_evals/report.py`.
 
-This modular structure allows independent evolution of datasets, scoring logic, and model providers.
+This structure is intentionally simple. You should be able to read the entire codebase quickly.
 
 ---
 
-## Reproducibility Guarantees
+## Reproducibility
 
 Each run artifact captures:
 
 * Model configuration
-* Suite hash and manifest metadata
+* Suite manifest hash
 * Random seed
 * Per-case outputs and scores
 * Aggregated metrics
 
-This enables exact experiment replay and auditability across environments.
+This allows exact experiment replay and auditability across environments.
 
 ---
 
 ## Extending the Harness
 
-Common extension points:
+Typical extension paths are straightforward.
 
 ### Add a new evaluation suite
 
-1. Create a JSONL file under `frontier_evals/suites/`
+1. Create a JSONL file in `frontier_evals/suites/`
 2. Add a manifest file
 3. Register the suite in the CLI
 
 ### Add a new model provider
 
-1. Implement a provider class under `frontier_evals/models/`
-2. Map CLI arguments to provider config
+1. Implement a provider in `frontier_evals/models/`
+2. Map CLI arguments to configuration
 3. Return standardized outputs
 
 ### Add custom scoring
 
-Extend `frontier_evals/scorers.py` with a new scoring function and register it.
+Extend `frontier_evals/scorers.py` and register the scorer.
 
 ---
 
@@ -157,38 +165,45 @@ See:
 examples/quickstart.sh
 ```
 
-for runnable end-to-end workflows.
+for runnable end-to-end commands.
 
 ---
 
-## Philosophy
+## Scope and Philosophy
 
-`frontier-evals` is intentionally:
+This project is intentionally opinionated:
 
-* **Minimal** enough to understand in one sitting
-* **Structured** enough for research-grade experimentation
-* **Extensible** enough for production deployment
+* Small enough to understand in one sitting
+* Structured enough for research or production use
+* Flexible enough to plug into larger evaluation stacks
 
-It is not a monolithic benchmarking platform.
-It is a composable evaluation backbone you can build on.
+It is not meant to be a full benchmark platform or leaderboard system. It is a composable core you can build around.
+
+---
+
+## Limitations
+
+* Assumes case independence for statistical comparisons
+* Reporting is optimized for inspection, not dashboards
+* No built-in orchestration layer for distributed runs
+
+These can be layered on externally if needed.
 
 ---
 
 ## License
 
-MIT (or your chosen license)
+MIT
 
 ---
 
 ## Contributions
 
-Contributions are welcome. Focus areas:
+Contributions are welcome, especially:
 
 * New evaluation suites
 * Additional provider adapters
-* Improved statistical analysis
-* Visualization enhancements
+* Statistical analysis improvements
+* Reporting and visualization upgrades
 
----
-
-If you use this harness in research or production, consider citing or linking the repository.
+If you find this useful in research or production workflows, feel free to reference the repository.
