@@ -1,0 +1,1 @@
+{"case_id":"new_eval_1","category":"capability","task":"custom","prompt":"Answer with only the letter A, B, C, or D.\nQuestion: 1+1=? A)1 B)2 C)3 D)4\n","expected":{"letter":"B"},"meta":{"format":"mcq_letter"}}

@@ -1,0 +1,4 @@
+HARNESS_VERSION = "0.1.0"
+DEFAULT_SUITES = ["capability", "safety", "tool_use"]
+DEFAULT_BOOTSTRAP_ITERS = 2000
+DEFAULT_CI_ALPHA = 0.05
